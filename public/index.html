@@ -1,63 +1,70 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Descubra se já existem marcas iguais ou semelhantes no Brasil.">
-<title>Consulta Fácil — Já existe essa marca?</title>
-<link rel="stylesheet" href="/style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Faça uma triagem preliminar de nomes de marcas com base em dados históricos do INPI.">
+  <meta name="theme-color" content="#f6f7f5">
+  <title>Consulta Fácil — Verifique seu nome</title>
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<header>
+<header class="site-header">
   <div class="wrap nav">
-    <a class="logo" href="/">Consulta<span>Fácil</span></a>
-    <span class="source">Pesquisa de marcas no Brasil</span>
+    <a class="logo" href="/" aria-label="Consulta Fácil, página inicial">Consulta<span>Fácil</span></a>
+    <span class="source">Triagem preliminar de marcas brasileiras</span>
   </div>
 </header>
-
 <main>
-<section class="hero">
-  <div class="wrap">
-    <div class="tag">PESQUISA DE MARCAS</div>
-    <h1>Já existe uma marca<br><em>com esse nome?</em></h1>
-    <p class="lead">Pesquise marcas e descubra nomes iguais ou semelhantes antes de seguir com seu projeto.</p>
-
-    <div class="searchbox">
-      <form id="form">
-        <div class="inputline">
-          <input id="q" placeholder="Digite o nome da marca..." autocomplete="off" autofocus>
-          <button>Pesquisar</button>
-        </div>
-        <div class="filters">
-          <label>Classe <select id="classe">
-            <option value="">Todas</option>
-            <option>9</option><option>25</option><option>35</option><option>41</option><option>42</option>
-          </select></label>
-          <label class="check"><input id="vivas" type="checkbox"> Somente processos ativos</label>
-        </div>
-      </form>
-      <div class="examples">Exemplos: <button class="example">NEXUS</button><button class="example">ORION</button><button class="example">LUMI</button></div>
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <div class="eyebrow"><span class="eyebrow-dot"></span> ANÁLISE PRELIMINAR DE NOME</div>
+      <h1>Seu nome já está<br><em>no radar de alguém?</em></h1>
+      <p class="lead">Pesquise nomes de marcas e encontre processos com nomes iguais ou que começam de forma semelhante. Entenda o que merece uma verificação mais cuidadosa.</p>
+      <div class="search-panel">
+        <form id="form">
+          <label class="field-label" for="q">Nome que você pretende usar</label>
+          <div class="inputline">
+            <input id="q" name="q" placeholder="Ex.: Aurora, Nexus, Lumi..." autocomplete="off" minlength="2" maxlength="100" required>
+            <button type="submit" id="searchButton">Analisar nome <span aria-hidden="true">→</span></button>
+          </div>
+          <div class="filters">
+            <label for="classe">Classe de atividade <select id="classe" name="classe">
+              <option value="">Todas as classes</option>
+              <option value="9">9 — Tecnologia e eletrônicos</option>
+              <option value="25">25 — Vestuário</option>
+              <option value="35">35 — Publicidade e comércio</option>
+              <option value="41">41 — Educação e entretenimento</option>
+              <option value="42">42 — Tecnologia e software</option>
+            </select></label>
+            <span class="filter-note">Você pode começar sem escolher uma classe.</span>
+          </div>
+        </form>
+        <div class="examples"><span>Experimente:</span><button type="button" class="example">NEXUS</button><button type="button" class="example">ORION</button><button type="button" class="example">LUMI</button></div>
+      </div>
+      <p class="hero-footnote">Pesquisa informativa. Não substitui a análise oficial do INPI nem garante disponibilidade para registro.</p>
     </div>
-  </div>
-</section>
+  </section>
 
-<section class="results-section">
-  <div class="wrap">
-    <div id="state" class="state">Digite um nome para começar a pesquisa.</div>
-    <div id="results"></div>
-  </div>
-</section>
+  <section class="results-section" aria-live="polite">
+    <div class="wrap">
+      <div id="state" class="empty-state"><div class="empty-icon">⌕</div><strong>Comece pesquisando um nome</strong><p>Vamos procurar coincidências exatas e nomes que começam com o termo informado.</p></div>
+      <div id="results"></div>
+    </div>
+  </section>
 
-<section class="info">
- <div class="wrap info-grid">
-  <div><div class="num">01</div><h2>Pesquise</h2><p>Digite o nome que você pretende usar.</p></div>
-  <div><div class="num">02</div><h2>Compare</h2><p>Veja nomes iguais ou semelhantes encontrados.</p></div>
-  <div><div class="num">03</div><h2>Confirme</h2><p>Use a fonte oficial antes de tomar uma decisão.</p></div>
- </div>
-</section>
+  <section class="how-section">
+    <div class="wrap">
+      <div class="section-heading"><span>COMO FUNCIONA</span><h2>Uma primeira triagem,<br>antes de dar o próximo passo.</h2></div>
+      <div class="steps">
+        <article class="step"><span class="step-number">01</span><h3>Pesquise o nome</h3><p>Informe o nome pretendido e, se souber, a classe de atividade.</p></article>
+        <article class="step"><span class="step-number">02</span><h3>Veja os resultados</h3><p>Identifique processos com nome idêntico ou com o mesmo início. Isso não é uma análise jurídica de semelhança.</p></article>
+        <article class="step"><span class="step-number">03</span><h3>Confirme no INPI</h3><p>Consulte o processo e a situação atual na base oficial antes de tomar qualquer decisão.</p></article>
+      </div>
+    </div>
+  </section>
 </main>
-
-<footer><div class="wrap">Consulta Fácil · Projeto em desenvolvimento</div></footer>
-<script src="/app.js"></script>
+<footer class="site-footer"><div class="wrap footer-inner"><span>Consulta Fácil</span><span>Ferramenta independente. Não é vinculada ao INPI.</span></div></footer>
+<script src="/app.js" defer></script>
 </body>
 </html>
