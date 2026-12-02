@@ -1,73 +1,51 @@
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status,
-  headers: {
-    "content-type": "application/json; charset=UTF-8",
-    "cache-control": "no-store"
-  }
+  headers: { "content-type": "application/json; charset=UTF-8", "cache-control": "no-store" }
 });
 
-function normalize(q) {
-  return String(q || "").trim().replace(/\s+/g, " ").slice(0, 100);
+function normalizeText(value) {
+  return String(value || "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ")
+    .slice(0, 100);
 }
 
-function escapeLike(value) {
-  return value.replace(/[\\%_]/g, "\\$&");
-}
-
-function mapRow(row) {
+function mapRow(row, queryNormalized) {
+  const normalized = row.marca_normalizada || normalizeText(row.marca);
   return {
-    marca: row.marca ?? "",
-    numero: row.numero ?? "",
-    situacao: row.situacao ?? "",
-    titular: row.titular ?? "",
-    classe: row.classe ?? "",
-    prioridade: row.prioridade ?? "—",
-    registro: row.registro ?? "",
-    tipo: row.tipo ?? ""
+    marca: row.marca || "",
+    numero: row.numero || "",
+    classe: row.classe || "Não informada",
+    tipo_match: normalized === queryNormalized ? "exata" : "prefixo"
   };
 }
 
-async function searchD1(db, q, classe, vivas) {
-  const params = [`%${escapeLike(q.toLowerCase())}%`];
+async function searchD1(db, query, classe) {
+  const params = [`${query}%`];
   let sql = `
-    SELECT marca, numero, situacao, titular, classe, prioridade, registro, tipo
+    SELECT marca, marca_normalizada, numero, classe
     FROM marcas
-    WHERE lower(marca) LIKE ? ESCAPE '\\'
+    WHERE marca_normalizada LIKE ?
   `;
 
   if (classe) {
-    sql += " AND classe = ?";
-    params.push(classe);
+    sql += " AND (',' || replace(coalesce(classe, ''), ' ', '') || ',') LIKE ?";
+    params.push(`%,${classe},%`);
   }
 
-  if (vivas) {
-    sql += ` AND lower(situacao) NOT LIKE '%arquivad%'
-             AND lower(situacao) NOT LIKE '%indeferid%'
-             AND lower(situacao) NOT LIKE '%extint%'`;
-  }
+  sql += `
+    ORDER BY CASE WHEN marca_normalizada = ? THEN 0 ELSE 1 END,
+             marca_normalizada ASC
+    LIMIT 101
+  `;
+  params.push(query);
 
-  sql += " ORDER BY marca LIMIT 100";
   const result = await db.prepare(sql).bind(...params).all();
-  return (result.results || []).map(mapRow);
-}
-
-async function searchExternal(apiUrl, apiKey, q, classe, vivas) {
-  const endpoint = new URL(apiUrl);
-  endpoint.searchParams.set("marca", q);
-  endpoint.searchParams.set("pesquisa_textual", "radical");
-  endpoint.searchParams.set("pagina", "1");
-  if (classe) endpoint.searchParams.set("ncl", classe);
-  if (vivas) endpoint.searchParams.set("pedidos_vivos", "true");
-
-  const headers = { "accept": "application/json" };
-  if (apiKey) headers.authorization = `Bearer ${apiKey}`;
-
-  const response = await fetch(endpoint, { headers });
-  if (!response.ok) throw new Error(`Fonte externa retornou HTTP ${response.status}`);
-
-  const data = await response.json();
-  const rows = Array.isArray(data?.processos) ? data.processos : [];
-  return rows.map(mapRow);
+  return (result.results || []).map(row => mapRow(row, query));
 }
 
 export default {
@@ -78,48 +56,48 @@ export default {
       return json({
         ok: true,
         database: Boolean(env.DB),
-        external_source: Boolean(env.INPI_API_URL),
-        demo_data: false
+        external_source: false,
+        search_mode: "normalized_prefix",
+        data_note: "A base histórica precisa ser importada e validada."
       });
     }
 
     if (url.pathname === "/api/marcas") {
-      const q = normalize(url.searchParams.get("q"));
+      const rawQuery = String(url.searchParams.get("q") || "").trim();
+      const query = normalizeText(rawQuery);
       const classe = String(url.searchParams.get("classe") || "").trim();
-      const vivas = url.searchParams.get("vivas") === "1";
 
-      if (q.length < 2) return json({ ok: false, error: "Digite pelo menos 2 caracteres." }, 400);
+      if (query.length < 2) {
+        return json({ ok: false, error: "Digite pelo menos 2 caracteres." }, 400);
+      }
+      if (!env.DB) {
+        return json({ ok: false, error: "Banco de dados não configurado." }, 503);
+      }
 
       try {
-        let results;
-        let source;
-
-        if (env.INPI_API_URL) {
-          results = await searchExternal(env.INPI_API_URL, env.INPI_API_KEY, q, classe, vivas);
-          source = "external";
-        } else if (env.DB) {
-          results = await searchD1(env.DB, q, classe, vivas);
-          source = "database";
-        } else {
-          return json({
-            ok: false,
-            error: "A fonte de dados ainda não foi configurada. O site está sem dados de demonstração para evitar resultados falsos."
-          }, 503);
-        }
+        const rows = await searchD1(env.DB, query, classe);
+        const hasMore = rows.length > 100;
+        const results = rows.slice(0, 100);
+        const exact = results.filter(row => row.tipo_match === "exata");
+        const prefix = results.filter(row => row.tipo_match === "prefixo");
 
         return json({
           ok: true,
-          query: q,
-          source,
+          query: rawQuery,
+          normalized_query: query,
+          source: "database",
           total: results.length,
+          has_more: hasMore,
+          exact,
+          prefix,
           results
         });
       } catch (error) {
         return json({
           ok: false,
-          error: "Não foi possível consultar a fonte de dados agora.",
+          error: "Não foi possível consultar o banco de dados.",
           detail: String(error?.message || error)
-        }, 502);
+        }, 500);
       }
     }
 
