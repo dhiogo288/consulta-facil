@@ -1,3 +1,4 @@
+
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "consulta-facil",
@@ -5,5 +6,12 @@
   "compatibility_date": "2026-10-08",
   "assets": {
     "directory": "./public/"
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "consulta-facil-db",
+      "database_id": "06b63a0f-48c0-40ce-8730-51df9e3d7922"
+    }
+  ]
 }
